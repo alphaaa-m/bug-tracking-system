@@ -1,0 +1,35 @@
+# Environment variables (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+db.sqlite3
+/backend/staticfiles/
+/backend/media/
+/backend/logs/
+
+# Node / React
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.local
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
