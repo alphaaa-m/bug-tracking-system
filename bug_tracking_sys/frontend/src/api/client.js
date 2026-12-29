@@ -18,6 +18,31 @@ export class ApiError extends Error {
   }
 }
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS", "TRACE"]);
+
+/**
+ * Read a cookie value by name. Only the non-sensitive CSRF cookie is read by
+ * the frontend; the session identifier lives in an HttpOnly cookie.
+ */
+export function getCookie(name) {
+  if (typeof document === "undefined" || !document.cookie) {
+    return null;
+  }
+  const prefix = `${name}=`;
+  const parts = document.cookie.split(";");
+  for (const rawPart of parts) {
+    const part = rawPart.trim();
+    if (part.startsWith(prefix)) {
+      try {
+        return decodeURIComponent(part.slice(prefix.length));
+      } catch {
+        return part.slice(prefix.length);
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Resolve and normalize the configured API base URL.
  * Throws an ApiError if the variable is missing or malformed.
@@ -82,6 +107,13 @@ export async function request(path, options = {}) {
     ...(body !== null ? { "Content-Type": "application/json" } : {}),
     ...headers,
   };
+
+  if (!SAFE_METHODS.has(String(method).toUpperCase())) {
+    const csrfToken = getCookie("csrftoken");
+    if (csrfToken && !requestHeaders["X-CSRFToken"] && !requestHeaders["X-CSRF-Token"]) {
+      requestHeaders["X-CSRFToken"] = csrfToken;
+    }
+  }
 
   try {
     const response = await fetch(url, {
@@ -152,6 +184,7 @@ export async function request(path, options = {}) {
 export const apiClient = {
   get: (path, options = {}) => request(path, { ...options, method: "GET" }),
   post: (path, body, options = {}) => request(path, { ...options, method: "POST", body }),
+  put: (path, body, options = {}) => request(path, { ...options, method: "PUT", body }),
   patch: (path, body, options = {}) => request(path, { ...options, method: "PATCH", body }),
   delete: (path, options = {}) => request(path, { ...options, method: "DELETE" }),
 };

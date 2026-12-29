@@ -48,6 +48,9 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 # Applications
 # ---------------------------------------------------------------------------
 INSTALLED_APPS = [
+    # Project app that provides the custom user model must be listed before
+    # django.contrib.admin/auth so migrations resolve correctly.
+    "apps.accounts",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -60,6 +63,8 @@ INSTALLED_APPS = [
     # Project apps
     "apps.core",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -157,7 +162,7 @@ REST_FRAMEWORK = {
 }
 
 # ---------------------------------------------------------------------------
-# CORS / CSRF (React development server)
+# CORS / CSRF / session security (React development server)
 # ---------------------------------------------------------------------------
 CORS_ALLOWED_ORIGINS = env_list(
     "CORS_ALLOWED_ORIGINS",
@@ -168,6 +173,19 @@ CSRF_TRUSTED_ORIGINS = env_list(
     "CSRF_TRUSTED_ORIGINS",
     ",".join(CORS_ALLOWED_ORIGINS),
 )
+
+# Session cookie: HttpOnly so JavaScript can never read the session identifier.
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
+SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", not DEBUG)
+SESSION_COOKIE_AGE = int(os.getenv("SESSION_COOKIE_AGE", str(60 * 60 * 8)))
+
+# CSRF cookie must stay readable by the React client so it can echo the token
+# in the X-CSRFToken header. It contains no session secret.
+CSRF_COOKIE_HTTPONLY = False
+CSRF_COOKIE_SAMESITE = os.getenv("CSRF_COOKIE_SAMESITE", "Lax")
+CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", not DEBUG)
+CSRF_FAILURE_VIEW = "apps.core.exceptions.csrf_failure"
 
 # ---------------------------------------------------------------------------
 # Logging

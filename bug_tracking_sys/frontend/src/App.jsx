@@ -1,16 +1,57 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
+import { AuthProvider, useAuth } from "./auth/AuthContext.jsx";
+import ProtectedRoute from "./auth/ProtectedRoute.jsx";
+import { ROLE_DEFINITIONS, getDashboardPath } from "./auth/roles.js";
 import Layout from "./components/Layout.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
+import UserManagementPage from "./pages/UserManagementPage.jsx";
+
+function DashboardRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={getDashboardPath(user?.role)} replace />;
+}
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<HomePage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <AuthProvider>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<HomePage />} />
+          <Route path="login" element={<LoginPage />} />
+          <Route
+            path="dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardRedirect />
+              </ProtectedRoute>
+            }
+          />
+          {ROLE_DEFINITIONS.map((roleDefinition) => (
+            <Route
+              key={roleDefinition.value}
+              path={roleDefinition.dashboardPath.replace(/^\//, "")}
+              element={
+                <ProtectedRoute allowedRoles={[roleDefinition.value]}>
+                  <DashboardPage roleDefinition={roleDefinition} />
+                </ProtectedRoute>
+              }
+            />
+          ))}
+          <Route
+            path="admin/users"
+            element={
+              <ProtectedRoute allowedRoles={["administrator"]}>
+                <UserManagementPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </AuthProvider>
   );
 }

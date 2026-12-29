@@ -73,25 +73,25 @@ Implement secure authentication, five user roles, and backend permissions.
 5. Administrator
 
 ### Backend Tasks
-- [ ] Create a custom Django user model.
-- [ ] Implement the five user roles.
-- [ ] Implement login and logout endpoints.
-- [ ] Implement a current-user endpoint.
-- [ ] Configure authentication.
-- [ ] Create role-based permission classes.
-- [ ] Implement user creation and editing.
-- [ ] Implement account activation and deactivation.
-- [ ] Restrict user management to Administrators.
-- [ ] Prevent unauthorized role changes.
+- [x] Create a custom Django user model.
+- [x] Implement the five user roles.
+- [x] Implement login and logout endpoints.
+- [x] Implement a current-user endpoint.
+- [x] Configure authentication.
+- [x] Create role-based permission classes.
+- [x] Implement user creation and editing.
+- [x] Implement account activation and deactivation.
+- [x] Restrict user management to Administrators.
+- [x] Prevent unauthorized role changes.
 
 ### Frontend Tasks
-- [ ] Create the welcome page.
-- [ ] Create the login form.
-- [ ] Implement logout functionality.
-- [ ] Create protected routes.
-- [ ] Display role-specific navigation.
-- [ ] Create the Administrator user management page.
-- [ ] Display course name, instructor name, and group members on the welcome page.
+- [x] Create the welcome page.
+- [x] Create the login form.
+- [x] Implement logout functionality.
+- [x] Create protected routes.
+- [x] Display role-specific navigation.
+- [x] Create the Administrator user management page.
+- [x] Display course name, instructor name, and group members on the welcome page.
 
 ### Deliverables
 - Working login and logout.
@@ -100,13 +100,13 @@ Implement secure authentication, five user roles, and backend permissions.
 - Backend authorization.
 
 ### Acceptance Criteria
-- [ ] Valid users can log in.
-- [ ] Invalid credentials are rejected.
-- [ ] Deactivated users cannot log in.
-- [ ] Users can access only their permitted features.
-- [ ] Unauthorized API requests are rejected.
-- [ ] Administrators can manage user accounts.
-- [ ] Passwords are securely hashed.
+- [x] Valid users can log in.
+- [x] Invalid credentials are rejected.
+- [x] Deactivated users cannot log in.
+- [x] Users can access only their permitted features.
+- [x] Unauthorized API requests are rejected.
+- [x] Administrators can manage user accounts.
+- [x] Passwords are securely hashed.
 
 ---
 

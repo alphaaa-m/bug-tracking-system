@@ -95,6 +95,17 @@ def api_exception_handler(exc, context):
     )
 
 
+def csrf_failure(request, reason=""):
+    """JSON handler for CSRF verification failures."""
+    return JsonResponse(
+        error_payload(
+            "csrf_failed",
+            "CSRF verification failed. Refresh the page and try again.",
+        ),
+        status=403,
+    )
+
+
 def json_404(request, exception=None):
     """JSON handler for unmatched URLs when DEBUG is False."""
     return JsonResponse(

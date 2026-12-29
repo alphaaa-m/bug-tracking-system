@@ -10,6 +10,7 @@ from apps.core.exceptions import json_404, json_500
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/v1/", include("apps.accounts.urls")),
     path("api/v1/", include("apps.core.urls")),
 ]
 
