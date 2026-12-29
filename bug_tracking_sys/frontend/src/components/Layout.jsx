@@ -152,7 +152,7 @@ export default function Layout() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <span>{PROJECT_NAME}</span>
-          <span>Phase 2 &middot; Authentication &amp; Role-Based Access</span>
+          <span>Phase 3 &middot; Project &amp; Module Management</span>
         </div>
       </footer>
     </div>

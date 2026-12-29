@@ -116,24 +116,24 @@ Implement secure authentication, five user roles, and backend permissions.
 Implement projects, project membership, and modules that organize bugs.
 
 ### Backend Tasks
-- [ ] Create the Project model.
-- [ ] Create the ProjectMembership model.
-- [ ] Create the Module model.
-- [ ] Implement project creation.
-- [ ] Implement project editing.
-- [ ] Implement project member management.
-- [ ] Implement module creation and editing.
-- [ ] Enforce project-level access permissions.
-- [ ] Add project listing and detail endpoints.
+- [x] Create the Project model.
+- [x] Create the ProjectMembership model.
+- [x] Create the Module model.
+- [x] Implement project creation.
+- [x] Implement project editing.
+- [x] Implement project member management.
+- [x] Implement module creation and editing.
+- [x] Enforce project-level access permissions.
+- [x] Add project listing and detail endpoints.
 
 ### Frontend Tasks
-- [ ] Create the project list page.
-- [ ] Create the project creation form.
-- [ ] Create the project editing form.
-- [ ] Create the project details page.
-- [ ] Implement member management.
-- [ ] Implement module management.
-- [ ] Display project members and modules.
+- [x] Create the project list page.
+- [x] Create the project creation form.
+- [x] Create the project editing form.
+- [x] Create the project details page.
+- [x] Implement member management.
+- [x] Implement module management.
+- [x] Display project members and modules.
 
 ### Deliverables
 - Project management module.
@@ -141,12 +141,12 @@ Implement projects, project membership, and modules that organize bugs.
 - Module management.
 
 ### Acceptance Criteria
-- [ ] Authorized users can create and edit projects.
-- [ ] Project keys are unique.
-- [ ] Members can be added to and removed from projects.
-- [ ] Projects can contain multiple modules.
-- [ ] Users cannot access unauthorized projects.
-- [ ] Project data persists in the database.
+- [x] Authorized users can create and edit projects.
+- [x] Project keys are unique.
+- [x] Members can be added to and removed from projects.
+- [x] Projects can contain multiple modules.
+- [x] Users cannot access unauthorized projects.
+- [x] Project data persists in the database.
 
 ---
 

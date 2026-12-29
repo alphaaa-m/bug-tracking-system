@@ -12,6 +12,7 @@ export const ROLE_DEFINITIONS = [
       "Testers report bugs, track their progress, verify fixes, and close or reopen issues.",
     nav: [
       { label: "Dashboard", to: "/dashboard/tester", end: true },
+      { label: "Projects", to: "/projects" },
       { label: "Report Bugs", planned: true },
       { label: "Verify Fixes", planned: true },
     ],
@@ -38,6 +39,7 @@ export const ROLE_DEFINITIONS = [
       "Developers review assigned bugs, update their progress, and submit fixes for verification.",
     nav: [
       { label: "Dashboard", to: "/dashboard/developer", end: true },
+      { label: "Projects", to: "/projects" },
       { label: "Assigned Bugs", planned: true },
       { label: "In Progress", planned: true },
     ],
@@ -64,6 +66,7 @@ export const ROLE_DEFINITIONS = [
       "Team Leads triage bugs, assign developers, monitor workload, and manage bug outcomes.",
     nav: [
       { label: "Dashboard", to: "/dashboard/team-lead", end: true },
+      { label: "Projects", to: "/projects" },
       { label: "Bug Triage", planned: true },
       { label: "Team Workload", planned: true },
     ],
@@ -90,6 +93,7 @@ export const ROLE_DEFINITIONS = [
       "Managers monitor project progress, bug trends, and team performance through reports.",
     nav: [
       { label: "Dashboard", to: "/dashboard/manager", end: true },
+      { label: "Projects", to: "/projects" },
       { label: "Project Reports", planned: true },
       { label: "Progress Overview", planned: true },
     ],
@@ -116,6 +120,7 @@ export const ROLE_DEFINITIONS = [
       "Administrators manage user accounts and roles and have system-wide access.",
     nav: [
       { label: "Dashboard", to: "/dashboard/administrator", end: true },
+      { label: "Projects", to: "/projects" },
       { label: "User Management", to: "/admin/users", end: true },
       { label: "System Settings", planned: true },
     ],
@@ -153,6 +158,22 @@ export function getRoleLabel(role) {
 
 export function getDashboardPath(role) {
   return ROLES[role]?.dashboardPath || "/dashboard";
+}
+
+export const PROJECT_ROLE_OPTIONS = [
+  { value: "member", label: "Member" },
+  { value: "tester", label: "Tester" },
+  { value: "developer", label: "Developer" },
+  { value: "team_lead", label: "Team Lead" },
+  { value: "manager", label: "Manager" },
+];
+
+export function getProjectRoleLabel(value) {
+  return (
+    PROJECT_ROLE_OPTIONS.find((option) => option.value === value)?.label ||
+    value ||
+    "Member"
+  );
 }
 
 export function isAdministrator(user) {

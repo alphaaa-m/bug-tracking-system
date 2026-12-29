@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "rest_framework",
     # Project apps
     "apps.core",
+    "apps.projects",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

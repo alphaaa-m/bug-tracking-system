@@ -6,8 +6,8 @@ A web-based system for reporting, assigning, tracking, and resolving software bu
 - **Backend:** Django + Django REST Framework
 - **Database:** PostgreSQL
 
-> **Current status: Phase 2 — Authentication and Role-Based Access.**
-> Phase 1 (project foundation, health-check API, backend/database status display) is preserved. Phase 2 adds a custom user model with five roles, session-based login/logout, a current-user endpoint, reusable role permission classes, Administrator-only user management, a professional welcome/login interface, protected routes, role-specific navigation and placeholder dashboards, and configurable course details on the welcome page. Projects, bugs, code scanning, comments, reports, notifications, and full dashboards remain intentionally **not** implemented; they belong to later phases described in `phases.md` and `Project_Requirement_Document.md`.
+> **Current status: Phase 3 — Project and Module Management.**
+> Phase 1 (project foundation, health-check API, backend/database status display) and Phase 2 (custom user model with five roles, session login/logout, role-based permissions, Administrator user management, protected routes, role navigation and placeholder dashboards) are preserved. Phase 3 adds projects, project memberships, and modules with membership-based project visibility, Administrator-only project/member/module writes, and React pages for listing, creating, editing, and viewing projects along with member and module management. Bugs, code scanning, comments, reports, notifications, and full dashboards remain intentionally **not** implemented; they belong to later phases described in `phases.md` and `Project_Requirement_Document.md`.
 
 ---
 
@@ -21,9 +21,11 @@ A web-based system for reporting, assigning, tracking, and resolving software bu
 - [4. Running the Applications](#4-running-the-applications)
 - [5. Health-Check API](#5-health-check-api)
 - [6. Authentication, Roles, and User Management API](#6-authentication-roles-and-user-management-api)
-- [7. Environment Variables](#7-environment-variables)
-- [8. Running Tests](#8-running-tests)
-- [9. Troubleshooting](#9-troubleshooting)
+- [7. Project and Module Management API](#7-project-and-module-management-api)
+- [8. Environment Variables](#8-environment-variables)
+- [9. Running Tests](#9-running-tests)
+- [10. Troubleshooting](#10-troubleshooting)
+- [Phase 3 Scope](#phase-3-scope)
 - [Phase 2 Scope](#phase-2-scope)
 
 ---
@@ -45,12 +47,28 @@ bug-tracking-system/
 │   │   │   ├── urls.py
 │   │   │   ├── exceptions.py       # Consistent JSON error envelopes + CSRF failure
 │   │   │   └── tests/
-│   │   └── accounts/               # Phase 2: users, roles, auth, user management
-│   │       ├── models.py           # User, Role, UserManager, UserAuditLog
-│   │       ├── permissions.py      # Reusable role permission classes + roles_required
-│   │       ├── serializers.py      # Safe user output, validation, password hashing
-│   │       ├── services.py         # Session invalidation, audit logging helpers
-│   │       ├── views.py            # CSRF, login, logout, me, admin user endpoints
+│   │   ├── accounts/               # Phase 2: users, roles, auth, user management
+│   │   │   ├── models.py           # User, Role, UserManager, UserAuditLog
+│   │   │   ├── permissions.py      # Reusable role permission classes + roles_required
+│   │   │   ├── serializers.py      # Safe user output, validation, password hashing
+│   │   │   ├── services.py         # Session invalidation, audit logging helpers
+│   │   │   ├── views.py            # CSRF, login, logout, me, admin user endpoints
+│   │   │   ├── urls.py
+│   │   │   ├── admin.py
+│   │   │   ├── migrations/
+│   │   │   │   └── 0001_initial.py
+│   │   │   └── tests/
+│   │   │       ├── utils.py
+│   │   │       ├── test_models.py
+│   │   │       ├── test_permissions.py
+│   │   │       ├── test_auth_api.py
+│   │   │       ├── test_security.py
+│   │   │       └── test_user_management.py
+│   │   └── projects/               # Phase 3: projects, memberships, modules
+│   │       ├── models.py           # Project, ProjectMembership, Module, ProjectRole
+│   │       ├── permissions.py      # Project visibility and management checks
+│   │       ├── serializers.py      # Project/member/module validation and output
+│   │       ├── views.py            # Project, member, and module endpoints
 │   │       ├── urls.py
 │   │       ├── admin.py
 │   │       ├── migrations/
@@ -58,10 +76,10 @@ bug-tracking-system/
 │   │       └── tests/
 │   │           ├── utils.py
 │   │           ├── test_models.py
-│   │           ├── test_permissions.py
-│   │           ├── test_auth_api.py
-│   │           ├── test_security.py
-│   │           └── test_user_management.py
+│   │           ├── test_projects_api.py
+│   │           ├── test_members_api.py
+│   │           ├── test_modules_api.py
+│   │           └── test_project_permissions.py
 │   ├── manage.py
 │   ├── requirements.txt
 │   ├── .env.example                # Template (committed)
@@ -73,6 +91,7 @@ bug-tracking-system/
 │   │   │   ├── health.js           # Health-check API call
 │   │   │   ├── auth.js             # CSRF, login, logout, current-user calls
 │   │   │   ├── users.js            # Administrator user-management calls
+│   │   │   ├── projects.js         # Project, member, and module API calls
 │   │   │   └── errors.js           # API error -> form/field message helpers
 │   │   ├── auth/
 │   │   │   ├── AuthContext.jsx     # Session state provider (no localStorage tokens)
@@ -83,7 +102,10 @@ bug-tracking-system/
 │   │   ├── components/
 │   │   │   ├── Layout.jsx          # Shared layout, role nav, logout
 │   │   │   ├── ConnectionStatus.jsx
-│   │   │   └── WelcomeModal.jsx    # Accessible Features/About dialogs
+│   │   │   ├── WelcomeModal.jsx    # Accessible Features/About dialogs
+│   │   │   ├── ConfirmDialog.jsx   # Accessible confirmation dialog
+│   │   │   ├── ProjectMembersPanel.jsx
+│   │   │   └── ProjectModulesPanel.jsx
 │   │   ├── hooks/
 │   │   │   └── useHealthCheck.js
 │   │   ├── pages/
@@ -91,7 +113,12 @@ bug-tracking-system/
 │   │   │   ├── LoginPage.jsx       # Username or email + password login form
 │   │   │   ├── DashboardPage.jsx   # Role-specific placeholder dashboard
 │   │   │   ├── UserManagementPage.jsx  # Administrator-only user management
+│   │   │   ├── ProjectsPage.jsx    # Visible project list
+│   │   │   ├── ProjectFormPage.jsx # Administrator create/edit project form
+│   │   │   ├── ProjectDetailsPage.jsx  # Project info, members, modules
 │   │   │   └── NotFoundPage.jsx
+│   │   ├── utils/
+│   │   │   └── format.js           # Deterministic date formatting
 │   │   ├── test/
 │   │   │   ├── setup.js
 │   │   │   └── apiMocks.js
@@ -236,6 +263,8 @@ python manage.py migrate
 ```
 
 > **Upgrading a Phase 1 development database:** Phase 1 used Django's default framework tables before the custom `accounts.User` model existed. The local development database used during Phase 2 contained only empty Phase 1 framework tables (no application users or data), so it was reset and migrated fresh. On a fresh database, `python manage.py migrate` creates all tables, including `accounts_user` and `accounts_userauditlog`. If you have a Phase 1 development database with no data you want to keep, reset it (drop/recreate `bug_tracking_db`) and run `migrate` again. Do **not** reset a database that contains real data without taking a backup and planning a data migration first. Never delete `apps/accounts/migrations/0001_initial.py` or edit it after it has been applied.
+>
+> **Upgrading a Phase 2 database:** the Phase 3 migration `projects.0001_initial` is additive (it creates `projects_project`, `projects_projectmembership`, and `projects_module`) and does not modify or delete Phase 1/2 data. Run `python manage.py migrate` to apply it; do not reset the database.
 
 ### 2.5 Create the first Administrator account
 
@@ -289,7 +318,7 @@ Run the Vite development server:
 npm run dev
 ```
 
-Open <http://localhost:5173> in a browser. The home page calls the Django health-check endpoint and shows the real backend/database connection status. The **Login** page authenticates against Django and redirects each user to their role-specific dashboard; Administrators also get a **User Management** link.
+Open <http://localhost:5173> in a browser. The home page calls the Django health-check endpoint and shows the real backend/database connection status. The **Login** page authenticates against Django and redirects each user to their role-specific dashboard; every signed-in role gets a **Projects** link, and Administrators also get a **User Management** link.
 
 The frontend is configured for port `5173` (`strictPort: true`). If that port is occupied, stop the conflicting process or update `vite.config.js` and `CORS_ALLOWED_ORIGINS` / `CSRF_TRUSTED_ORIGINS` together.
 
@@ -321,6 +350,9 @@ npm run dev
 | Health-check endpoint | <http://localhost:8000/api/v1/health/> |
 | Login page | <http://localhost:5173/login> |
 | Administrator user management | <http://localhost:5173/admin/users> |
+| Projects list | <http://localhost:5173/projects> |
+| Project details | <http://localhost:5173/projects/&lt;id&gt;> |
+| Administrator project create/edit | <http://localhost:5173/projects/new>, <http://localhost:5173/projects/&lt;id&gt;/edit> |
 | Django admin (framework default) | <http://localhost:8000/admin/> |
 
 ---
@@ -578,7 +610,140 @@ curl.exe -b cookies.txt http://localhost:8000/api/v1/auth/me/
 
 ---
 
-## 7. Environment Variables
+## 7. Project and Module Management API
+
+Phase 3 adds projects, project memberships, and modules. All endpoints below are under `/api/v1/`, require an authenticated active user (anonymous or deactivated users receive `403`), use the same JSON error envelope as the rest of the API, and require CSRF validation on unsafe methods.
+
+### Models and constraints
+
+- **`Project`** (`apps.projects.Project`): `name` (required), `description` (optional), `project_key` (required, unique **case-insensitively**), `start_date` (required), optional `end_date`, `created_by` (nullable `SET_NULL` user reference), `created_at`, `updated_at`. Database constraints enforce case-insensitive key uniqueness and `end_date >= start_date` when an end date is set. Project deletion is intentionally not supported (`DELETE /api/v1/projects/<id>/` returns `405`).
+- **`ProjectMembership`** (`apps.projects.ProjectMembership`): links an existing user account to a project with `project_role` (`member`, `tester`, `developer`, `team_lead`, `manager`), `added_by`, and `created_at`. `(project, user)` is unique. Removing a membership never deletes the user account. `administrator` is **not** an assignable project role; the API rejects it with a `400` validation error (`"Administrator privileges cannot be assigned through project membership."`).
+- **`Module`** (`apps.projects.Module`): belongs to a project; `name` (required, unique **case-insensitively** within the project), `description` (optional), `created_by`, `created_at`, `updated_at`. Deleting a module does not delete the project.
+
+### Permission matrix
+
+| Capability | Administrator | Tester / Developer / Team Lead / Manager |
+|---|---|---|
+| List projects | All projects | Only projects where the user has a `ProjectMembership` |
+| View project details, members, modules | All projects | Only projects where the user has a `ProjectMembership` |
+| Create / edit project | Yes | No (`403`) |
+| Add / remove project members | Yes | No (`403`) |
+| Create / edit / delete modules | Yes | No (`403`) |
+
+Access to another role's or private project is denied without leaking project data: non-members receive `404 not_found` for project, member, and module lookups because visibility is filtered before object lookup. A non-Administrator who is a member and attempts a write receives `403 permission_denied`. Project visibility for non-Administrators is determined by membership, which represents Team Lead assignment and Manager authorization.
+
+### Endpoint summary
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/projects/` | Authenticated (filtered) | List visible projects |
+| `POST` | `/api/v1/projects/` | Administrator | Create a project |
+| `GET` | `/api/v1/projects/<id>/` | Visible to current user | Retrieve project details |
+| `PATCH` | `/api/v1/projects/<id>/` | Administrator | Partially update a project |
+| `GET` | `/api/v1/projects/<id>/members/` | Visible to current user | List project members |
+| `POST` | `/api/v1/projects/<id>/members/` | Administrator | Add an existing active user |
+| `DELETE` | `/api/v1/projects/<id>/members/<user_id>/` | Administrator | Remove a member (account preserved) |
+| `GET` | `/api/v1/projects/<id>/modules/` | Visible to current user | List project modules |
+| `POST` | `/api/v1/projects/<id>/modules/` | Administrator | Create a module |
+| `GET` | `/api/v1/projects/<id>/modules/<module_id>/` | Visible to current user | Retrieve a module |
+| `PATCH` | `/api/v1/projects/<id>/modules/<module_id>/` | Administrator | Partially update a module |
+| `DELETE` | `/api/v1/projects/<id>/modules/<module_id>/` | Administrator | Delete a module |
+
+Response shapes follow Phase 2: lists return `{ "count": n, "results": [...] }`; project/module detail returns `{ "project": {...} }` / `{ "module": {...} }`; writes return `{ "message": "...", "project" | "member" | "module": {...} }`; deletes return `{ "message": "..." }`.
+
+### Project payloads and validation
+
+Create (`POST /api/v1/projects/`) or partial update (`PATCH /api/v1/projects/<id>/`):
+
+```json
+{
+  "name": "Bug Tracker",
+  "project_key": "BUG-TRACKER",
+  "description": "Track defects across teams.",
+  "start_date": "2026-01-15",
+  "end_date": "2026-06-30"
+}
+```
+
+- `name` and `project_key` must be non-blank after trimming. `start_date` is required on create; `end_date` may be omitted or `null`.
+- `project_key` uniqueness is case-insensitive (for example `bug-tracker` conflicts with `BUG-TRACKER`).
+- `end_date` cannot be earlier than `start_date` when both are provided.
+- Validation errors use `400 validation_error` with field-specific `details` (for example `project_key`, `end_date`).
+
+Project detail shape:
+
+```json
+{
+  "project": {
+    "id": 1,
+    "name": "Bug Tracker",
+    "description": "Track defects across teams.",
+    "project_key": "BUG-TRACKER",
+    "start_date": "2026-01-15",
+    "end_date": "2026-06-30",
+    "created_by": 1,
+    "created_by_username": "admin",
+    "members_count": 2,
+    "modules_count": 1,
+    "created_at": "2026-01-15T10:15:00+00:00",
+    "updated_at": "2026-01-15T10:15:00+00:00"
+  }
+}
+```
+
+### Member payloads and validation
+
+Add a member (`POST /api/v1/projects/<id>/members/`):
+
+```json
+{
+  "user": 2,
+  "project_role": "developer"
+}
+```
+
+- `user` must reference an existing, **active** user account. Deactivated or nonexistent users are rejected with `400` and field errors in `details`.
+- `project_role` defaults to `member` and must be one of `member`, `tester`, `developer`, `team_lead`, `manager`. `administrator` is rejected.
+- Duplicate membership returns `400` with `user: ["This user is already a member of this project."]`.
+- Member read shape includes the safe user representation, `user_id`, `project_role`, `project_role_display`, `added_by`, `added_by_username`, and `created_at`.
+
+### Module payloads and validation
+
+Create or partially update a module (`POST /api/v1/projects/<id>/modules/` or `PATCH /api/v1/projects/<id>/modules/<module_id>/`):
+
+```json
+{
+  "name": "Authentication",
+  "description": "Login, logout, and session handling."
+}
+```
+
+- `name` is required and unique case-insensitively within the same project; duplicates return `400` with a `name` error. The same module name may be reused in a different project.
+- A module lookup is scoped to its project, so requesting a module id through another project's URL returns `404`.
+
+### React project pages
+
+- `/projects` — lists projects returned by the backend (all for Administrators, membership-filtered for everyone else) with loading, empty, and retryable error states. Create/Edit controls appear only for Administrators.
+- `/projects/new` and `/projects/:projectId/edit` — Administrator-only routes. The form validates required fields and date ordering on the client and maps backend validation errors to the matching fields. Successful saves navigate to the project details page with a confirmation message.
+- `/projects/:projectId` — shows project overview (description, key, dates, creator), project members (name, email, system role, project responsibility, added by), and modules. Administrators can add active non-member users, remove members after confirmation (the account is not deleted), and create, edit, or delete modules after confirmation. Non-Administrators see a read-only view without making the Administrator user-list request.
+- All API authorization is enforced independently by Django; route guards and hidden controls only improve the user experience.
+
+### Quick verification with curl
+
+```powershell
+# With an authenticated Administrator cookie jar (see Section 6)
+curl.exe -b cookies.txt http://localhost:8000/api/v1/projects/
+
+# Create a project (include the CSRF cookie value in X-CSRFToken)
+curl.exe -b cookies.txt -H "Content-Type: application/json" `
+  -H "X-CSRFToken: <csrfToken>" -H "Origin: http://localhost:5173" `
+  -d '{\"name\":\"Bug Tracker\",\"project_key\":\"BUG-TRACKER\",\"description\":\"Track defects.\",\"start_date\":\"2026-01-15\"}' `
+  http://localhost:8000/api/v1/projects/
+```
+
+---
+
+## 8. Environment Variables
 
 Secrets and environment-specific settings are loaded from `.env` files that are excluded from Git (`.gitignore`). Only `.env.example` templates are committed.
 
@@ -623,7 +788,7 @@ If `VITE_API_BASE_URL` is missing, the pages show a clear configuration error in
 
 ---
 
-## 8. Running Tests
+## 9. Running Tests
 
 ### Backend tests
 
@@ -643,6 +808,7 @@ Coverage includes:
 - **Permissions:** reusable permission classes and role guards; anonymous and wrong-role access rejected on protected endpoints (including admin-only user management).
 - **User management:** list/search/filter validation, create with each of the five roles, duplicate username/email rejection (case-insensitive), password validation and hashing, safe responses without password/session data, edit (including optional password), activate/deactivate, self-deactivation and self-role-removal safeguards, last active Administrator guard, 404 handling, audit logging.
 - **Security:** real default PBKDF2 password hasher check, no password leakage in responses/HTML/logs, CSRF failure JSON responses, cookie security settings, non-admin blocked from all user-management endpoints, deactivated users blocked from login and existing sessions, no secrets exposed.
+- **Phase 3 projects, members, and modules:** project model constraints (case-insensitive unique key, end-date check, ordering, creator), membership uniqueness and project-role validation (including rejecting `administrator`), module case-insensitive name uniqueness per project and cross-project duplication allowed, list/create/detail/patch project API (including `405` for DELETE), member list/add/remove API (rejecting inactive/nonexistent/duplicate users, preserving user accounts on removal), module CRUD and project-scoped module lookup, and permission tests across all five roles (visibility filtered by membership, Administrator-only writes, `404`/`403` without leaking private project data, CSRF enforcement on unsafe methods).
 - Backend tests use a fast MD5 hasher override for speed, plus a dedicated test verifying the real default hasher is used outside the override.
 
 ### Frontend tests
@@ -661,6 +827,7 @@ Tests use **Vitest**, **jsdom**, and **React Testing Library** with mocked `fetc
 - **Administrator user management:** loading and rendering users/roles/statuses, self-deactivation disabled, create with CSRF and payload, client/server validation errors, edit without sending blank password, deactivate/reactivate flows, backend action error display, load failure with retry.
 - **Welcome page:** default `Not configured` course/instructor/group fields, configured env values and member parsing, Features/About dialogs (close button, Escape, backdrop), login entry point.
 - **Role definitions:** exact five roles, labels, dashboard paths, navigation, admin-only user-management link, helper fallbacks.
+- **Phase 3 project pages:** project API client wrapping; list loading/empty/error/retry states, formatting, and admin-only action visibility; create/edit forms with client validation, backend field errors, CSRF headers, success navigation/flash, edit loading/retry, and non-admin route denial; project details overview, read-only non-admin view without the user-list request, add-member flow and duplicate/invalid errors, remove-member confirmation/cancel/error, empty states, module create/edit/delete with validation and confirmation dialogs, and unavailable-project handling with retry.
 
 ### Production build check
 
@@ -673,7 +840,7 @@ The production bundle must build without errors.
 
 ---
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 | Symptom | Likely cause | Resolution |
 |---|---|---|
@@ -695,7 +862,35 @@ The production bundle must build without errors.
 | Port `8000` already in use | Another Django instance is running | Stop it, or run on another port and update `VITE_API_BASE_URL`, `CORS_ALLOWED_ORIGINS`, and `CSRF_TRUSTED_ORIGINS` |
 | `psql` is not recognized | PostgreSQL `bin` directory not on `PATH` | Use the full path (e.g. `C:\Program Files\PostgreSQL\18\bin\psql.exe`) |
 | Frontend shows "frontend API URL is not configured" | `frontend/.env` missing or `VITE_API_BASE_URL` blank | Copy `.env.example` to `.env`, set the URL, restart `npm run dev` |
+| Projects page says "No projects are assigned to you yet" | The signed-in non-Administrator has no `ProjectMembership` | Ask an Administrator to add the user to the project from the project details page |
+| `403` when creating/editing a project, changing members, or changing modules | Project/member/module writes are Administrator-only | Sign in as an Administrator; non-Administrators have read-only access to projects they belong to |
+| Project details show "Project unavailable" while the project exists | The signed-in user is not a member, or the project id is invalid | Non-members receive `404` without data leakage; ask an Administrator to add a membership |
+| `400` "A project with this key already exists." or "A module with this name already exists in this project." | Project keys and module names are unique case-insensitively (module names per project) | Choose a different key or module name |
+| `400` "Deactivated users cannot be added to a project." | The selected user account is inactive | Activate the user in User Management first or choose another active user |
+| `405` when sending `DELETE /api/v1/projects/<id>/` | Project deletion is intentionally not part of Phase 3 | Use project editing/member/module management; project deletion is not supported |
 | `npm install` or `pip install` fails | No internet access or incompatible versions | Confirm network access; use Python 3.12+ and Node 20+ |
+
+---
+
+## Phase 3 Scope
+
+**Implemented:**
+
+- Django `projects` app with `Project`, `ProjectMembership`, and `Module` models, `ProjectRole` choices (`member`, `tester`, `developer`, `team_lead`, `manager`), DB constraints for case-insensitive unique project keys, case-insensitive unique module names per project, unique project membership, and `end_date >= start_date`.
+- Additive migration `projects.0001_initial` (Phase 1/2 data preserved).
+- Project, project-member, and module REST endpoints under `/api/v1/projects/...` with session + CSRF authentication, consistent JSON responses and error envelopes, and no project deletion endpoint.
+- Membership-based project visibility: Administrators see and manage all projects; Tester, Developer, Team Lead, and Manager accounts see only projects where they hold a membership. All project/member/module writes are Administrator-only and enforced independently on every endpoint.
+- Validation rejecting deactivated or nonexistent users, duplicate memberships, duplicate module names, invalid date ranges, and the `administrator` project role.
+- React **Projects** navigation and pages: project list with loading/empty/error states, Administrator create/edit form with client and server validation, and project details with overview, member list/add/remove (confirmation, account preserved), and module list/create/edit/delete (confirmation). Non-Administrators get a read-only details view.
+- Backend and frontend automated tests covering models, APIs, permissions, route guards, forms, and management flows; production build verified.
+- Updated README setup, API, permission matrix, testing, troubleshooting, and structure documentation.
+
+**Intentionally not implemented yet (later phases):**
+
+- Bug reporting, attachments, search/filtering, duplicate detection, assignment, lifecycle/workflow, comments, and audit-history UI.
+- Automated Python code scanning (Pylint, Pyflakes, Bandit).
+- Full role dashboards, reports, analytics, notifications, and system settings.
+- Project deletion, member project-role editing, module nesting, account self-registration, password reset, and an audit-log viewer UI.
 
 ---
 

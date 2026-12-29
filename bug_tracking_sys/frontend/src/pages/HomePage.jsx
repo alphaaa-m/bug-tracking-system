@@ -7,11 +7,12 @@ import { getCourseInfo } from "../config/projectInfo.js";
 import { useHealthCheck } from "../hooks/useHealthCheck.js";
 
 const FEATURES = [
+  "Project and module management with membership-based visibility and Administrator-only changes.",
   "Role-based bug reporting, assignment, and verification workflow.",
   "Automated static analysis of uploaded Python files with Pylint, Pyflakes, and Bandit.",
   "Secure session authentication with five roles: Tester, Developer, Team Lead, Manager, and Administrator.",
   "Administrator user management with account activation, deactivation, and role assignment.",
-  "Comments, audit history, search, filtering, dashboards, reports, and notifications arrive in later phases.",
+  "Bug workflow, comments, audit history, search, filtering, dashboards, reports, and notifications arrive in later phases.",
 ];
 
 export default function HomePage() {
@@ -110,8 +111,9 @@ export default function HomePage() {
 
       <p className="scope-note">
         Phase 2 adds secure session authentication, five user roles, role-based backend
-        permissions, and an Administrator user management interface. Project, bug, scanning,
-        dashboard, and notification modules arrive in later phases.
+        permissions, and an Administrator user management interface. Phase 3 adds project and
+        module management with project membership visibility. Bug workflow, code scanning,
+        dashboards, and notifications arrive in later phases.
       </p>
 
       {activeModal === "features" && (

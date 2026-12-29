@@ -29,8 +29,8 @@ export default function DashboardPage({ roleDefinition = null }) {
       </p>
 
       <div className="alert alert-info">
-        This is the {definition.label} dashboard placeholder. Projects, bugs, code scanning,
-        comments, reports and notifications are implemented in later phases.
+        This is the {definition.label} dashboard placeholder. Bugs, code scanning, comments,
+        reports and notifications are implemented in later phases.
       </div>
 
       <div className="features-grid" aria-label={`${definition.label} planned workspace modules`}>
@@ -43,13 +43,16 @@ export default function DashboardPage({ roleDefinition = null }) {
         ))}
       </div>
 
-      {isAdministrator(user) && (
-        <div className="dashboard-actions">
-          <Link to="/admin/users" className="button button-primary">
+      <div className="dashboard-actions">
+        <Link to="/projects" className="button button-primary">
+          Open Projects
+        </Link>
+        {isAdministrator(user) && (
+          <Link to="/admin/users" className="button button-secondary">
             Open User Management
           </Link>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

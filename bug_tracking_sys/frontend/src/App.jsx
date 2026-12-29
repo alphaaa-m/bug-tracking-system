@@ -8,6 +8,9 @@ import DashboardPage from "./pages/DashboardPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
+import ProjectDetailsPage from "./pages/ProjectDetailsPage.jsx";
+import ProjectFormPage from "./pages/ProjectFormPage.jsx";
+import ProjectsPage from "./pages/ProjectsPage.jsx";
 import UserManagementPage from "./pages/UserManagementPage.jsx";
 
 function DashboardRedirect() {
@@ -46,6 +49,38 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["administrator"]}>
                 <UserManagementPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="projects"
+            element={
+              <ProtectedRoute>
+                <ProjectsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="projects/new"
+            element={
+              <ProtectedRoute allowedRoles={["administrator"]}>
+                <ProjectFormPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="projects/:projectId"
+            element={
+              <ProtectedRoute>
+                <ProjectDetailsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="projects/:projectId/edit"
+            element={
+              <ProtectedRoute allowedRoles={["administrator"]}>
+                <ProjectFormPage />
               </ProtectedRoute>
             }
           />
