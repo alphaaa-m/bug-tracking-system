@@ -5,9 +5,10 @@ project-level authorization check so callers cannot access projects, members,
 or modules they are not permitted to see.
 """
 
+from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -222,5 +223,15 @@ class ProjectModuleDetailView(APIView):
     def delete(self, request, pk, module_id):
         _, module = self._get_module(request, pk, module_id)
         _require_project_manager(request.user)
-        module.delete()
+        try:
+            module.delete()
+        except ProtectedError:
+            raise ValidationError(
+                {
+                    "module": [
+                        "This module cannot be deleted because bugs are "
+                        "associated with it."
+                    ]
+                }
+            )
         return Response({"message": "Module deleted successfully."})

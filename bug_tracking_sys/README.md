@@ -6,8 +6,8 @@ A web-based system for reporting, assigning, tracking, and resolving software bu
 - **Backend:** Django + Django REST Framework
 - **Database:** PostgreSQL
 
-> **Current status: Phase 3 — Project and Module Management.**
-> Phase 1 (project foundation, health-check API, backend/database status display) and Phase 2 (custom user model with five roles, session login/logout, role-based permissions, Administrator user management, protected routes, role navigation and placeholder dashboards) are preserved. Phase 3 adds projects, project memberships, and modules with membership-based project visibility, Administrator-only project/member/module writes, and React pages for listing, creating, editing, and viewing projects along with member and module management. Bugs, code scanning, comments, reports, notifications, and full dashboards remain intentionally **not** implemented; they belong to later phases described in `phases.md` and `Project_Requirement_Document.md`.
+> **Current status: Phase 4 — Core Bug Reporting and Search.**
+> Phase 1 (project foundation, health-check API, backend/database status display), Phase 2 (custom user model with five roles, session login/logout, role-based permissions, Administrator user management, protected routes, role navigation and placeholder dashboards), and Phase 3 (projects, project memberships, and modules with membership-based visibility and Administrator-only management) are preserved. Phase 4 adds manual bug reporting, secure attachments, permitted bug editing, keyword search/filter/sort/pagination, advisory duplicate suggestions, and React pages for listing, reporting, viewing, editing permitted fields, and downloading/previewing attachments. Assignment/reassignment, status lifecycle transitions, fix submission/verification, close/reopen/duplicate/rejected decisions, comments, notifications, activity history, code scanning, automatic bug generation, dashboards/charts/reports, and system settings remain intentionally **not** implemented; they belong to later phases described in `phases.md` and `Project_Requirement_Document.md`.
 
 ---
 
@@ -22,9 +22,11 @@ A web-based system for reporting, assigning, tracking, and resolving software bu
 - [5. Health-Check API](#5-health-check-api)
 - [6. Authentication, Roles, and User Management API](#6-authentication-roles-and-user-management-api)
 - [7. Project and Module Management API](#7-project-and-module-management-api)
-- [8. Environment Variables](#8-environment-variables)
-- [9. Running Tests](#9-running-tests)
-- [10. Troubleshooting](#10-troubleshooting)
+- [8. Bug Reporting, Search, and Attachment API](#8-bug-reporting-search-and-attachment-api)
+- [9. Environment Variables](#9-environment-variables)
+- [10. Running Tests](#10-running-tests)
+- [11. Troubleshooting](#11-troubleshooting)
+- [Phase 4 Scope](#phase-4-scope)
 - [Phase 3 Scope](#phase-3-scope)
 - [Phase 2 Scope](#phase-2-scope)
 
@@ -64,7 +66,7 @@ bug-tracking-system/
 │   │   │       ├── test_auth_api.py
 │   │   │       ├── test_security.py
 │   │   │       └── test_user_management.py
-│   │   └── projects/               # Phase 3: projects, memberships, modules
+│   │   ├── projects/               # Phase 3: projects, memberships, modules
 │   │       ├── models.py           # Project, ProjectMembership, Module, ProjectRole
 │   │       ├── permissions.py      # Project visibility and management checks
 │   │       ├── serializers.py      # Project/member/module validation and output
@@ -80,6 +82,25 @@ bug-tracking-system/
 │   │           ├── test_members_api.py
 │   │           ├── test_modules_api.py
 │   │           └── test_project_permissions.py
+│   │   └── bugs/                   # Phase 4: bugs, attachments, search, duplicates
+│   │       ├── models.py           # Bug, Attachment, status/severity/priority/source enums
+│   │       ├── permissions.py      # Visibility, report/edit/upload permission helpers
+│   │       ├── serializers.py      # Read/create/update/duplicate/attachment serializers
+│   │       ├── services.py         # Attachment validation, limits, and safe storage helpers
+│   │       ├── duplicates.py       # Deterministic advisory similarity scoring
+│   │       ├── views.py            # Bug, attachment, filter-options, duplicate endpoints
+│   │       ├── urls.py
+│   │       ├── admin.py
+│   │       ├── migrations/
+│   │       │   └── 0001_initial.py
+│   │       └── tests/
+│   │           ├── utils.py
+│   │           ├── test_models.py
+│   │           ├── test_bugs_api.py
+│   │           ├── test_search.py
+│   │           ├── test_attachments.py
+│   │           └── test_duplicates.py
+│   ├── media/                      # Local attachment storage (runtime, not committed)
 │   ├── manage.py
 │   ├── requirements.txt
 │   ├── .env.example                # Template (committed)
@@ -92,6 +113,7 @@ bug-tracking-system/
 │   │   │   ├── auth.js             # CSRF, login, logout, current-user calls
 │   │   │   ├── users.js            # Administrator user-management calls
 │   │   │   ├── projects.js         # Project, member, and module API calls
+│   │   │   ├── bugs.js             # Phase 4 bug, attachment, duplicate, options calls
 │   │   │   └── errors.js           # API error -> form/field message helpers
 │   │   ├── auth/
 │   │   │   ├── AuthContext.jsx     # Session state provider (no localStorage tokens)
@@ -105,7 +127,9 @@ bug-tracking-system/
 │   │   │   ├── WelcomeModal.jsx    # Accessible Features/About dialogs
 │   │   │   ├── ConfirmDialog.jsx   # Accessible confirmation dialog
 │   │   │   ├── ProjectMembersPanel.jsx
-│   │   │   └── ProjectModulesPanel.jsx
+│   │   │   ├── ProjectModulesPanel.jsx
+│   │   │   ├── BugBadges.jsx        # Severity, priority, and status badges
+│   │   │   └── BugAttachmentsPanel.jsx # Upload, download, and image preview UI
 │   │   ├── hooks/
 │   │   │   └── useHealthCheck.js
 │   │   ├── pages/
@@ -116,9 +140,12 @@ bug-tracking-system/
 │   │   │   ├── ProjectsPage.jsx    # Visible project list
 │   │   │   ├── ProjectFormPage.jsx # Administrator create/edit project form
 │   │   │   ├── ProjectDetailsPage.jsx  # Project info, members, modules
+│   │   │   ├── BugListPage.jsx     # Bug search, filters, sort, pagination
+│   │   │   ├── BugFormPage.jsx     # Report form, duplicate check, attachments
+│   │   │   ├── BugDetailsPage.jsx  # Bug overview/details, permitted edit, attachments
 │   │   │   └── NotFoundPage.jsx
 │   │   ├── utils/
-│   │   │   └── format.js           # Deterministic date formatting
+│   │   │   └── format.js           # Deterministic date, datetime, file-size formatting
 │   │   ├── test/
 │   │   │   ├── setup.js
 │   │   │   └── apiMocks.js
@@ -265,6 +292,8 @@ python manage.py migrate
 > **Upgrading a Phase 1 development database:** Phase 1 used Django's default framework tables before the custom `accounts.User` model existed. The local development database used during Phase 2 contained only empty Phase 1 framework tables (no application users or data), so it was reset and migrated fresh. On a fresh database, `python manage.py migrate` creates all tables, including `accounts_user` and `accounts_userauditlog`. If you have a Phase 1 development database with no data you want to keep, reset it (drop/recreate `bug_tracking_db`) and run `migrate` again. Do **not** reset a database that contains real data without taking a backup and planning a data migration first. Never delete `apps/accounts/migrations/0001_initial.py` or edit it after it has been applied.
 >
 > **Upgrading a Phase 2 database:** the Phase 3 migration `projects.0001_initial` is additive (it creates `projects_project`, `projects_projectmembership`, and `projects_module`) and does not modify or delete Phase 1/2 data. Run `python manage.py migrate` to apply it; do not reset the database.
+>
+> **Upgrading a Phase 3 database:** the Phase 4 migration `bugs.0001_initial` is additive (it creates `bugs_bug` and `bugs_attachment`) and does not modify, drop, or recreate existing Phase 1–3 tables or records. Run `python manage.py migrate` to apply it; do not reset the database. Uploaded files are stored under `backend/media/bug_attachments/` by Django's configured file storage; the directory is created at runtime.
 
 ### 2.5 Create the first Administrator account
 
@@ -353,6 +382,9 @@ npm run dev
 | Projects list | <http://localhost:5173/projects> |
 | Project details | <http://localhost:5173/projects/&lt;id&gt;> |
 | Administrator project create/edit | <http://localhost:5173/projects/new>, <http://localhost:5173/projects/&lt;id&gt;/edit> |
+| Bugs list / search | <http://localhost:5173/bugs> |
+| Report a bug | <http://localhost:5173/bugs/new> |
+| Bug details | <http://localhost:5173/bugs/&lt;id&gt;> |
 | Django admin (framework default) | <http://localhost:8000/admin/> |
 
 ---
@@ -462,7 +494,7 @@ All endpoints below are under `/api/v1/`. Authentication uses **Django sessions 
 | `manager` | Manager | `/dashboard/manager` | Own dashboard placeholder; no user management |
 | `administrator` | Administrator | `/dashboard/administrator` | Own dashboard + full user management (`/admin/users`) |
 
-Each authenticated user object includes a `capabilities` map describing the intended role permissions from the requirement document. Those flags are informational metadata for later phases; every API endpoint enforces its own permissions independently on the backend. Feature modules for non-administrator roles (bug reporting, assignment, verification, scanning, reports) are placeholders until later phases.
+Each authenticated user object includes a `capabilities` map describing the intended role permissions from the requirement document. Those flags are informational metadata for later phases; every API endpoint enforces its own permissions independently on the backend. Phase 4 adds real bug-reporting permissions (see Section 8); assignment, verification, scanning, reports, and other later-phase modules remain placeholders.
 
 ### Endpoint summary
 
@@ -743,7 +775,225 @@ curl.exe -b cookies.txt -H "Content-Type: application/json" `
 
 ---
 
-## 8. Environment Variables
+## 8. Bug Reporting, Search, and Attachment API
+
+Phase 4 adds the `bugs` app for manual bug reporting, permitted editing, secure attachments, search/filter/sort/pagination, and advisory duplicate suggestions. All endpoints below are under `/api/v1/`, require an authenticated active user (anonymous or deactivated users receive `403`), use the standard JSON error envelope, and require CSRF validation on unsafe methods. Attachment uploads use `multipart/form-data`; all other request bodies are JSON.
+
+### Models and constraints
+
+- **`Bug`** (`apps.bugs.Bug`): `id` (numeric primary key used in URLs), public `bug_id` (`BUG-000001`, `BUG-000002`, …) generated atomically from the database primary key inside a transaction, `title` (max 255), `description`, `steps_to_reproduce`, `expected_result`, `actual_result`, `environment`, `severity` (`critical`, `high`, `medium`, `low`), `priority` (`urgent`, `high`, `medium`, `low`), `status` (full future-ready enum: `new`, `assigned`, `in_progress`, `fixed`, `verified`, `closed`, `reopened`, `duplicate`, `rejected`; manual reports always start as `new`), `source_type` (`manual` for reports created through the API; enum also reserves `static_analysis` and `automated_import`), `project`, `module`, `reporter`, optional `assignee`, `created_at`, `updated_at`. Database check constraints restrict severity/priority/status/source values, a model validation ensures the module belongs to the bug's project, `module` and `reporter` are protected from deletion while referenced, and `assignee` is nullable (`SET_NULL`). Indexes cover project, module, status, severity, priority, reporter, assignee, created time, and title.
+- **`Attachment`** (`apps.bugs.Attachment`): `bug`, optional `uploaded_by`, original display filename, server-generated `stored_filename`, `file` stored via Django's configured default file storage under `bug_attachments/<bug_id>/`, `content_type`, `file_size`, `created_at`. Attachments are deleted with their bug; there is no public media URL exposed by the API.
+- **Migration:** additive `bugs.0001_initial`; it does not alter or delete existing Phase 1–3 tables or data.
+
+### Permission rules
+
+Bug visibility follows project visibility: **Administrators** can access all bugs; every other role can access only bugs whose project they are a member of. Visibility filtering is applied before object lookup and before search/filter/count/pagination, so unauthorized or nonexistent bugs return `404 not_found` without leaking whether the bug exists. Mutating a visible bug without permission returns `403 permission_denied`.
+
+| Capability | Administrator | Team Lead | Tester | Developer | Manager |
+|---|---|---|---|---|---|
+| List / view bugs | All | Visible projects | Visible projects | Visible projects | Visible projects |
+| Create a manual bug | Yes | Yes (visible project) | Yes (visible project) | Yes (visible project) | No (`403`) |
+| Edit a bug (`PATCH`) | Any bug | Any bug in a visible project | Own reported bugs | Own reported bugs, or bugs assigned to them | Never (`403`) |
+| Upload attachments | Any bug | Visible-project bugs | Visible-project bugs | Visible-project bugs | No (`403`) |
+| List / download attachments | Any bug | Visible-project bugs | Visible-project bugs | Visible-project bugs | Visible-project bugs |
+| Check duplicate suggestions | Yes | Yes (visible project) | Yes (visible project) | Yes (visible project) | No (`403`) |
+
+Creation requires an authorized role and membership in the selected project (Administrators bypass membership); the selected module must belong to the selected project. Protected fields are never writable from the client: `bug_id`, `reporter`, `status`, `source_type`, `project`, `assignee`, `created_at`, and `updated_at` are ignored on create/update; `status` is always forced to `new` and `source_type` to `manual` on create. The `permissions` object on every bug response reports `{ "can_edit": bool, "can_upload_attachments": bool }` for the current user so the UI can hide unavailable controls (Django still enforces every request independently).
+
+### Attachment security and configuration
+
+- Configurable settings (see Section 9): allowed extensions (default `png,jpg,jpeg,pdf,txt`), maximum size per file (default 5 MB = `5242880` bytes), and maximum files per bug (default 10).
+- Validation happens before anything is stored: required non-empty file, extension allow-list, client MIME type must match the extension, and the actual file bytes are signature/format checked for the declared extension (PNG/JPEG magic bytes, PDF header, UTF-8-safe text). Executables, unknown extensions, mismatched content, empty files, oversized files, and excess file counts are rejected with `400 validation_error` and field errors under `files`; a batch is validated completely before any record is written, and database records are created in a transaction.
+- Original filenames are sanitized for display only; client paths and path-traversal segments are discarded. Stored filenames are random server-generated UUID hex names with the validated extension, and files are written through Django's configured storage (never directly by client-controlled path). Uploaded files are never executed or imported.
+- Attachment metadata returns only `id`, `bug`, `original_filename`, `content_type`, `file_size`, `uploaded_by`, `uploaded_by_username`, `download_url` (the authenticated API download path), and `created_at` — never storage paths or `/media/` URLs.
+- Downloads stream the file through the API with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and `Cache-Control: private, no-store`, after checking bug visibility. The React client downloads via `fetch` with session cookies into a Blob and only offers inline image previews for `image/*` attachments in the browser.
+- Limits are exposed to the UI by `GET /api/v1/bugs/filter-options/` as `attachment_limits: { allowed_extensions, max_size_bytes, max_files_per_bug }`.
+
+### Endpoint summary
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/bugs/` | Authenticated (filtered) | List/search/filter/sort/paginate visible bugs |
+| `POST` | `/api/v1/bugs/` | Administrator, Team Lead, Tester, Developer | Create a manual bug report (`201`, status `new`) |
+| `GET` | `/api/v1/bugs/<id>/` | Visible bug | Retrieve bug details and current-user permissions |
+| `PATCH` | `/api/v1/bugs/<id>/` | Permitted editor | Partially update permitted bug fields |
+| `POST` | `/api/v1/bugs/check-duplicates/` | Authorized reporting roles + visible project | Get advisory duplicate suggestions |
+| `GET` | `/api/v1/bugs/filter-options/` | Authenticated | Visible projects/modules, assignees, choice lists, attachment limits |
+| `GET` | `/api/v1/bugs/<id>/attachments/` | Visible bug | List attachment metadata |
+| `POST` | `/api/v1/bugs/<id>/attachments/` | Permitted uploader | Upload one or more files as multipart `files` (`201`) |
+| `GET` | `/api/v1/bugs/<id>/attachments/<attachment_id>/download/` | Visible bug | Download an attachment through the API |
+
+### Create / update payloads
+
+Create (`POST /api/v1/bugs/`):
+
+```json
+{
+  "project": 1,
+  "module": 5,
+  "title": "Login fails on empty password",
+  "description": "Submitting an empty password crashes the login form.",
+  "steps_to_reproduce": "1. Open login page.\n2. Submit an empty password.",
+  "expected_result": "A validation message is shown.",
+  "actual_result": "The page crashes.",
+  "environment": "Chrome 120 on Windows 11",
+  "severity": "high",
+  "priority": "urgent"
+}
+```
+
+All nine fields are required, non-blank after trimming, and `severity`/`priority` must be valid choices; `title` is at most 255 characters. `module` must belong to `project`. Invalid input returns `400 validation_error` with field-specific `details`. Success returns `201` with `{ "message": "Bug created successfully.", "bug": { ... } }`.
+
+Partial update (`PATCH /api/v1/bugs/<id>/`) accepts any subset of writable fields: `title`, `description`, `steps_to_reproduce`, `expected_result`, `actual_result`, `environment`, `severity`, `priority`, and `module` (must belong to the bug's existing project). Non-blank validation still applies to supplied text fields. Success returns `{ "message": "Bug updated successfully.", "bug": { ... } }`. `DELETE` is not provided (Phase 5+ workflow handles bug closure/rejection).
+
+Bug response shape (list rows omit nothing; list responses include `attachments_count`, `project_name`, `project_key`, `module_name`, `reporter_username`, `assignee_username`, enum display labels, and `permissions`):
+
+```json
+{
+  "bug": {
+    "id": 7,
+    "bug_id": "BUG-000007",
+    "title": "Login fails on empty password",
+    "description": "Submitting an empty password crashes the login form.",
+    "steps_to_reproduce": "1. Open login page.\n2. Submit an empty password.",
+    "expected_result": "A validation message is shown.",
+    "actual_result": "The page crashes.",
+    "environment": "Chrome 120 on Windows 11",
+    "severity": "high",
+    "severity_display": "High",
+    "priority": "urgent",
+    "priority_display": "Urgent",
+    "status": "new",
+    "status_display": "New",
+    "project": 1,
+    "project_name": "Bug Tracker",
+    "project_key": "BUG-TRACKER",
+    "module": 5,
+    "module_name": "Auth",
+    "reporter": 2,
+    "reporter_username": "tess",
+    "assignee": null,
+    "assignee_username": null,
+    "source_type": "manual",
+    "source_type_display": "Manual",
+    "attachments_count": 0,
+    "permissions": { "can_edit": true, "can_upload_attachments": true },
+    "created_at": "2026-02-10T09:30:00Z",
+    "updated_at": "2026-02-10T09:30:00Z"
+  }
+}
+```
+
+### Search, filters, sorting, and pagination
+
+`GET /api/v1/bugs/` accepts these optional query parameters (unknown/invalid values return `400 validation_error` with the offending field):
+
+| Parameter | Behavior |
+|---|---|
+| `search` (alias `q`) | Case-insensitive contains across `bug_id`, `title`, `description`, `steps_to_reproduce`, `expected_result`, `actual_result`, and `environment` (within visible bugs only) |
+| `status` | Exact status value (`new`, `assigned`, `in_progress`, `fixed`, `verified`, `closed`, `reopened`, `duplicate`, `rejected`) |
+| `severity` | `critical`, `high`, `medium`, `low` |
+| `priority` | `urgent`, `high`, `medium`, `low` |
+| `source_type` | `manual`, `static_analysis`, `automated_import` |
+| `assignee` | User id, or `unassigned` / `none` / `null` for bugs with no assignee |
+| `reporter` | User id |
+| `project` | Project id (must still be visible) |
+| `module` | Module id |
+| `created_from` (alias `date_from`) | Date `YYYY-MM-DD`, inclusive on `created_at` date |
+| `created_to` (alias `date_to`) | Date `YYYY-MM-DD`, inclusive; must not be earlier than `created_from` |
+| `sort` (alias `ordering`) | `created_at`, `updated_at`, `priority`, `severity`, `status`, `title`, or `bug_id`, optionally prefixed with `-` for descending; default `-created_at`. Priority/severity/status sort by semantic rank (highest/most urgent first without `-`, reversed with `-`). Stable tie-breakers are applied. |
+| `page` | Positive integer, default `1`; out-of-range pages return `404 not_found` |
+| `page_size` | Integer `1`–`100`, default `20` |
+
+Filters combine with AND. Authorization is applied before search/filter/count/pagination. Response shape:
+
+```json
+{
+  "count": 21,
+  "page": 1,
+  "page_size": 20,
+  "total_pages": 2,
+  "next": 2,
+  "previous": null,
+  "results": [ { "id": 7, "bug_id": "BUG-000007", "...": "..." } ]
+}
+```
+
+### Advisory duplicate suggestions
+
+`POST /api/v1/bugs/check-duplicates/` accepts `{ "project": 1, "module": 5 | null, "title": "...", "description": "...", "steps_to_reproduce": "..." }` (`project` and `title` required; `description`/`steps_to_reproduce` optional). Requires a reporting role (`administrator`, `team_lead`, `tester`, `developer`) and a visible project; Manager receives `403`. It is deterministic and uses only Python's standard library: normalized token overlap (Jaccard) plus `difflib.SequenceMatcher` over title, description, and steps, with module-match bonus. Weighted score: title 0.45, description 0.25, steps 0.20, module 0.10; suggestions scoring at least 0.40 are returned (top 5) sorted by score descending then `bug_id`. Only candidates in the submitted project are compared.
+
+Response:
+
+```json
+{
+  "count": 1,
+  "suggestions": [
+    {
+      "id": 3,
+      "bug_id": "BUG-000003",
+      "title": "Empty password crashes login",
+      "status": "new",
+      "status_display": "New",
+      "severity": "high",
+      "severity_display": "High",
+      "priority": "urgent",
+      "priority_display": "Urgent",
+      "module": 5,
+      "module_name": "Auth",
+      "similarity_score": 0.82,
+      "breakdown": {
+        "title": 0.86,
+        "description": 0.74,
+        "steps": 0.77,
+        "module_match": true
+      }
+    }
+  ],
+  "results": [ "..." ],
+  "advisory": true,
+  "message": "Possible duplicates are suggestions only. You can still submit this report."
+}
+```
+
+The endpoint never creates a bug and never blocks submission; `suggestions` and `results` contain the same list for client compatibility. Submitting `POST /api/v1/bugs/` after a duplicate check is always allowed if the report itself is valid.
+
+### Attachment endpoints
+
+- **Upload:** `POST /api/v1/bugs/<id>/attachments/` as `multipart/form-data` with one or more files under the `files` field (the backend also accepts `file`, `attachments`, or any uploaded file field). Returns `201` with `{ "message": "Attachments uploaded successfully.", "attachments": [ ... ] }`. Each item follows `{ "id", "bug", "original_filename", "content_type", "file_size", "uploaded_by", "uploaded_by_username", "download_url", "created_at" }`.
+- **List:** `GET /api/v1/bugs/<id>/attachments/` returns `{ "count": n, "results": [ ... ] }` ordered by upload time/id.
+- **Download:** `GET /api/v1/bugs/<id>/attachments/<attachment_id>/download/` returns the raw file with safe headers. Missing storage files return `404`. The attachment must belong to the bug in the URL.
+
+### React bug pages
+
+- Navigation: all signed-in roles get **Bugs** (`/bugs`); Tester, Developer, Team Lead, and Administrator also get **Report Bug** (`/bugs/new`). Manager has no Report Bug link and is blocked from `/bugs/new` by the route guard. Existing placeholder links remain disabled.
+- `/bugs` — search bar plus combined filters (status, severity, priority, assignee including Unassigned, project, module filtered by selected project, created-from/to dates), sort selector, page-size selector, and server-metadata pagination (Previous/Next). Loading, filter-option error, list error with Retry, and distinct empty states (no bugs vs no matching filters with Clear filters) are shown. Report Bug links are hidden for Managers.
+- `/bugs/new` — reporting form with project/module selection (module filtered to project and ownership validated), all required fields, client-side required validation, server field-error mapping, optional attachments with client-side extension/size/count hints from backend limits, and a **Check for duplicates** action that displays advisory suggestions (bug ID/title links, status/severity/priority badges, similarity percentage, warning that suggestions do not block submission). Submitting creates the bug and uploads selected files; if upload fails after creation, the bug is kept and the details page shows a warning flash with the reason. Success navigates to the bug details page with a flash message.
+- `/bugs/:bugId` — loads bug, attachments, and options in parallel with loading/unavailable error + Retry states. Displays overview (Bug ID, project, module, severity/priority/status badges, source, reporter, assignee, timestamps, attachment count) and full detail text. When the API reports `permissions.can_edit`, an inline **Edit bug** form edits only permitted fields (module within the bug's project, title, description, steps, expected/actual results, severity, priority, environment); protected fields (bug ID, project, reporter, assignee, status, source type) are read-only. Attachment panel supports upload (when `can_upload_attachments`), metadata display, authenticated download, and in-browser image preview/hide; errors and success are announced with accessible alerts.
+- All React pages reuse the existing API client, session cookies (`credentials: "include"`), CSRF header on unsafe requests, error helpers, and layout; Django enforces all authorization independently.
+
+### Quick verification with curl
+
+```powershell
+# With an authenticated cookie jar (see Section 6)
+curl.exe -b cookies.txt "http://localhost:8000/api/v1/bugs/?search=login&severity=high&sort=-created_at&page=1"
+curl.exe -b cookies.txt http://localhost:8000/api/v1/bugs/filter-options/
+
+# Create a bug (include the CSRF token cookie value in X-CSRFToken)
+curl.exe -b cookies.txt -H "Content-Type: application/json" `
+  -H "X-CSRFToken: <csrfToken>" -H "Origin: http://localhost:5173" `
+  -d '{\"project\":1,\"module\":1,\"title\":\"Sample bug\",\"description\":\"Details\",\"steps_to_reproduce\":\"1. Do thing\",\"expected_result\":\"Works\",\"actual_result\":\"Fails\",\"environment\":\"Local\",\"severity\":\"medium\",\"priority\":\"medium\"}' `
+  http://localhost:8000/api/v1/bugs/
+
+# Upload a text attachment and then download it through the API
+curl.exe -b cookies.txt -H "X-CSRFToken: <csrfToken>" -H "Origin: http://localhost:5173" `
+  -F "files=@notes.txt" http://localhost:8000/api/v1/bugs/1/attachments/
+curl.exe -b cookies.txt -o downloaded.txt http://localhost:8000/api/v1/bugs/1/attachments/1/download/
+```
+
+---
+
+## 9. Environment Variables
 
 Secrets and environment-specific settings are loaded from `.env` files that are excluded from Git (`.gitignore`). Only `.env.example` templates are committed.
 
@@ -770,6 +1020,9 @@ Secrets and environment-specific settings are loaded from `.env` files that are 
 | `SESSION_COOKIE_AGE` | Session lifetime in seconds | `28800` (8 hours) |
 | `CSRF_COOKIE_SECURE` | Send CSRF cookie only over HTTPS; defaults to `not DEBUG` | `False` (local HTTP) / `True` (HTTPS) |
 | `CSRF_COOKIE_SAMESITE` | CSRF cookie SameSite policy | `Lax` |
+| `BUG_ATTACHMENT_ALLOWED_EXTENSIONS` | Comma-separated allowed attachment extensions; only supported safe types (`png`, `jpg`, `jpeg`, `pdf`, `txt`) are accepted (unknown entries ignored, dot/uppercase normalized) | `png,jpg,jpeg,pdf,txt` |
+| `BUG_ATTACHMENT_MAX_SIZE_BYTES` | Maximum attachment size per file in bytes; positive integers only (invalid/non-positive falls back to default) | `5242880` (5 MB) |
+| `BUG_ATTACHMENT_MAX_FILES_PER_BUG` | Maximum number of attachments allowed per bug | `10` |
 
 The application refuses to start if `DJANGO_SECRET_KEY` is missing. The session cookie is always `HttpOnly`; the CSRF cookie is intentionally readable by the frontend because it only contains the CSRF token.
 
@@ -788,7 +1041,7 @@ If `VITE_API_BASE_URL` is missing, the pages show a clear configuration error in
 
 ---
 
-## 9. Running Tests
+## 10. Running Tests
 
 ### Backend tests
 
@@ -809,6 +1062,7 @@ Coverage includes:
 - **User management:** list/search/filter validation, create with each of the five roles, duplicate username/email rejection (case-insensitive), password validation and hashing, safe responses without password/session data, edit (including optional password), activate/deactivate, self-deactivation and self-role-removal safeguards, last active Administrator guard, 404 handling, audit logging.
 - **Security:** real default PBKDF2 password hasher check, no password leakage in responses/HTML/logs, CSRF failure JSON responses, cookie security settings, non-admin blocked from all user-management endpoints, deactivated users blocked from login and existing sessions, no secrets exposed.
 - **Phase 3 projects, members, and modules:** project model constraints (case-insensitive unique key, end-date check, ordering, creator), membership uniqueness and project-role validation (including rejecting `administrator`), module case-insensitive name uniqueness per project and cross-project duplication allowed, list/create/detail/patch project API (including `405` for DELETE), member list/add/remove API (rejecting inactive/nonexistent/duplicate users, preserving user accounts on removal), module CRUD and project-scoped module lookup, and permission tests across all five roles (visibility filtered by membership, Administrator-only writes, `404`/`403` without leaking private project data, CSRF enforcement on unsafe methods).
+- **Phase 4 bugs, search, duplicates, and attachments:** bug model fields, atomic unique `BUG-000001` ID generation, module-belongs-to-project enforcement, protected/reporter/assignee delete behavior; create/list/detail/patch API validation, protected fields ignored, initial `New` status and `manual` source type, role and project-membership permissions for create/edit/upload (including Manager denials and 404 no-leak visibility); combined keyword search/filters/sort validation across enum ranks, assignee `unassigned`, date ranges, stable pagination and out-of-range `404`; deterministic duplicate scoring, threshold/top-5 ordering, project scoping, advisory response shape and never blocking creation; attachment extension/MIME/byte-signature validation, size/count limits, path-traversal and executable rejection, server-generated filenames via configured storage, transactional batch uploads, metadata not exposing storage paths/media URLs, authenticated downloads with safe headers, and temporary media storage in tests; `filter-options` visible projects/modules/assignees and attachment limits. `GET /api/v1/projects/<id>/modules/<module_id>/` deletion of a module still referenced by a bug is protected (`400`, no data loss).
 - Backend tests use a fast MD5 hasher override for speed, plus a dedicated test verifying the real default hasher is used outside the override.
 
 ### Frontend tests
@@ -828,6 +1082,7 @@ Tests use **Vitest**, **jsdom**, and **React Testing Library** with mocked `fetc
 - **Welcome page:** default `Not configured` course/instructor/group fields, configured env values and member parsing, Features/About dialogs (close button, Escape, backdrop), login entry point.
 - **Role definitions:** exact five roles, labels, dashboard paths, navigation, admin-only user-management link, helper fallbacks.
 - **Phase 3 project pages:** project API client wrapping; list loading/empty/error/retry states, formatting, and admin-only action visibility; create/edit forms with client validation, backend field errors, CSRF headers, success navigation/flash, edit loading/retry, and non-admin route denial; project details overview, read-only non-admin view without the user-list request, add-member flow and duplicate/invalid errors, remove-member confirmation/cancel/error, empty states, module create/edit/delete with validation and confirmation dialogs, and unavailable-project handling with retry.
+- **Phase 4 bug pages and API wrapper:** bug API client query-string normalization, payload unwrapping, filter-option/limit mapping, multipart FormData upload without JSON content type, blob download and `Content-Disposition` filename parsing; bug list loading/list rendering/links/role visibility for managers, combined search/filters/dates/sort/page-size query building, project-scoped module options and clearing invalid module, Previous/Next pagination, distinct empty states with Clear filters, list and filter-option error retries, and flash messages; report form options loading/retry, required-field and attachment client validation, module filtering, successful create + multipart attachment upload with CSRF/flash, upload-failure warning while keeping the created bug, backend field-error mapping, duplicate check suggestions/empty/error states and continued submission, Manager route denial; bug details loading/unavailable retry, overview and detail rendering, flash messages, permissions-gated edit/upload controls, inline edit payload and protected fields, edit validation/server errors, attachment client validation/upload/list refresh, upload/download errors, authenticated download with object URLs, and image preview/hide lifecycle.
 
 ### Production build check
 
@@ -840,7 +1095,7 @@ The production bundle must build without errors.
 
 ---
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 | Symptom | Likely cause | Resolution |
 |---|---|---|
@@ -868,7 +1123,39 @@ The production bundle must build without errors.
 | `400` "A project with this key already exists." or "A module with this name already exists in this project." | Project keys and module names are unique case-insensitively (module names per project) | Choose a different key or module name |
 | `400` "Deactivated users cannot be added to a project." | The selected user account is inactive | Activate the user in User Management first or choose another active user |
 | `405` when sending `DELETE /api/v1/projects/<id>/` | Project deletion is intentionally not part of Phase 3 | Use project editing/member/module management; project deletion is not supported |
+| `403` "Your role is not permitted to report bugs." or access denied on `/bugs/new` | Manager accounts cannot report bugs | Sign in as Tester, Developer, Team Lead, or Administrator |
+| `/bugs` shows an empty list or `404` on a bug link | The bug belongs to a project the user is not a member of (or does not exist) | Ask an Administrator to add a project membership; non-members receive `404` without data leakage |
+| Bugs page shows "No bugs match your current search and filters." | Active search/filter combination returned no visible bugs | Use **Clear filters** or broaden the search/date range/project/module filters |
+| `400` "Selected module does not belong to the selected project." | The module id is not part of the selected/existing bug project | Select a module listed under the chosen project |
+| `400` field errors under `files` during attachment upload | File type, extension/MIME mismatch, content signature, empty file, size, or per-bug count limit failed validation | Use PNG/JPG/JPEG/PDF/TXT within `BUG_ATTACHMENT_MAX_SIZE_BYTES` per file and `BUG_ATTACHMENT_MAX_FILES_PER_BUG` per bug; adjust limits in `backend/.env` if intended |
+| `403` "You do not have permission to upload attachments to this bug." | Manager role, or uploader is not a member of the bug's project | Use an Administrator or project-member reporting role |
+| `403` "You do not have permission to edit this bug." | Only Administrators, Team Leads (visible project), reporters (own bug), and assignees (Developer) can edit | Use an authorized account; protected fields are not client-editable |
+| `404` "Page not found." when loading a bug list page | `page` exceeds total pages after filters changed | Return to page 1 or adjust filters |
+| `400` "Invalid sort field..." or invalid filter value | Unsupported `sort`/filter value sent to `/api/v1/bugs/` | Use values documented in Section 8 |
+| Module deletion returns `400` while referenced by bugs | Modules linked to bugs are protected from deletion | Reassign/update bugs before deleting the module (no bug data is deleted) |
 | `npm install` or `pip install` fails | No internet access or incompatible versions | Confirm network access; use Python 3.12+ and Node 20+ |
+
+---
+
+## Phase 4 Scope
+
+**Implemented:**
+
+- Django `bugs` app with `Bug` and `Attachment` models, atomic public `BUG-000001` IDs, severity/priority/status/source enums, project/module association, reporter and nullable assignee, timestamps, constraints, and indexes; additive migration `bugs.0001_initial` preserving existing data.
+- Manual bug creation and permitted partial editing with protected server-owned fields, required-field validation, module-belongs-to-project validation, and role/project-membership permissions (Administrators all bugs; non-Administrators only visible-project bugs; Managers cannot report or upload; `404` without leaking unauthorized projects/bugs).
+- Secure attachment upload/list/download with configurable allowed extensions, per-file size limit, per-bug file count limit, MIME and byte-signature validation, server-generated storage filenames under configured Django storage, transactional batch validation, no media URL/storage path exposure, and authenticated downloads with `nosniff`/private no-store headers.
+- Keyword search, combined filters (status, severity, priority, source type, assignee including unassigned, reporter, project, module, created date range), semantic sorting with stable ordering, server-validated pagination, visible-only counts/results, and `filter-options` for UI choices and attachment limits.
+- Deterministic advisory duplicate detection via `POST /api/v1/bugs/check-duplicates/` returning scored suggestions (bug ID/title/status/severity/priority/module/similarity breakdown) without ever rejecting or blocking submission.
+- React **Bugs** and **Report Bug** navigation/routes/pages: search/filter/sort/pagination list, report form with duplicate suggestions and attachment selection/upload, bug details with overview/full content/permitted inline edit, attachment upload/download/image preview, loading/empty/error/retry states, protected routes, and role-aware controls. Added multipart FormData and authenticated blob-download support to the shared API client.
+- Backend and frontend automated tests covering models, APIs, permissions, search/filter/pagination, duplicate detection, attachment security, forms, routes, and edge cases; production build verified.
+- Updated README structure, setup/migration notes, API payloads/permissions/attachment security, environment variables, testing coverage, troubleshooting, and `phases.md` Phase 4 checklist.
+
+**Intentionally not implemented yet (later phases):**
+
+- Assignment/reassignment, status transitions beyond the initial `New` status, fix submission/verification, close/reopen/Duplicate/Rejected decisions, comments, notifications, and activity history.
+- Automated Python code scanning (Pylint, Pyflakes, Bandit) and automated bug generation from scan results.
+- Full role dashboards, charts, reports/analytics, and system settings.
+- Attachment deletion/replacement UI, virus-scanning integration beyond content/type validation, cloud object storage, and deployment hardening.
 
 ---
 
@@ -885,9 +1172,9 @@ The production bundle must build without errors.
 - Backend and frontend automated tests covering models, APIs, permissions, route guards, forms, and management flows; production build verified.
 - Updated README setup, API, permission matrix, testing, troubleshooting, and structure documentation.
 
-**Intentionally not implemented yet (later phases):**
+**Not part of Phase 3 (Phase 4 adds manual bug reporting, attachments, search/filtering, and duplicate suggestions):**
 
-- Bug reporting, attachments, search/filtering, duplicate detection, assignment, lifecycle/workflow, comments, and audit-history UI.
+- Assignment, lifecycle/workflow, comments, and audit-history UI.
 - Automated Python code scanning (Pylint, Pyflakes, Bandit).
 - Full role dashboards, reports, analytics, notifications, and system settings.
 - Project deletion, member project-role editing, module nesting, account self-registration, password reset, and an audit-log viewer UI.

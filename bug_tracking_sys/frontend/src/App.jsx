@@ -4,6 +4,9 @@ import { AuthProvider, useAuth } from "./auth/AuthContext.jsx";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import { ROLE_DEFINITIONS, getDashboardPath } from "./auth/roles.js";
 import Layout from "./components/Layout.jsx";
+import BugDetailsPage from "./pages/BugDetailsPage.jsx";
+import BugFormPage from "./pages/BugFormPage.jsx";
+import BugListPage from "./pages/BugListPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -81,6 +84,32 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={["administrator"]}>
                 <ProjectFormPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="bugs"
+            element={
+              <ProtectedRoute>
+                <BugListPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="bugs/new"
+            element={
+              <ProtectedRoute
+                allowedRoles={["tester", "developer", "team_lead", "administrator"]}
+              >
+                <BugFormPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="bugs/:bugId"
+            element={
+              <ProtectedRoute>
+                <BugDetailsPage />
               </ProtectedRoute>
             }
           />

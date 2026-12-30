@@ -13,7 +13,8 @@ export const ROLE_DEFINITIONS = [
     nav: [
       { label: "Dashboard", to: "/dashboard/tester", end: true },
       { label: "Projects", to: "/projects" },
-      { label: "Report Bugs", planned: true },
+      { label: "Bugs", to: "/bugs" },
+      { label: "Report Bug", to: "/bugs/new" },
       { label: "Verify Fixes", planned: true },
     ],
     focus: [
@@ -40,6 +41,8 @@ export const ROLE_DEFINITIONS = [
     nav: [
       { label: "Dashboard", to: "/dashboard/developer", end: true },
       { label: "Projects", to: "/projects" },
+      { label: "Bugs", to: "/bugs" },
+      { label: "Report Bug", to: "/bugs/new" },
       { label: "Assigned Bugs", planned: true },
       { label: "In Progress", planned: true },
     ],
@@ -67,6 +70,8 @@ export const ROLE_DEFINITIONS = [
     nav: [
       { label: "Dashboard", to: "/dashboard/team-lead", end: true },
       { label: "Projects", to: "/projects" },
+      { label: "Bugs", to: "/bugs" },
+      { label: "Report Bug", to: "/bugs/new" },
       { label: "Bug Triage", planned: true },
       { label: "Team Workload", planned: true },
     ],
@@ -94,6 +99,7 @@ export const ROLE_DEFINITIONS = [
     nav: [
       { label: "Dashboard", to: "/dashboard/manager", end: true },
       { label: "Projects", to: "/projects" },
+      { label: "Bugs", to: "/bugs" },
       { label: "Project Reports", planned: true },
       { label: "Progress Overview", planned: true },
     ],
@@ -121,6 +127,8 @@ export const ROLE_DEFINITIONS = [
     nav: [
       { label: "Dashboard", to: "/dashboard/administrator", end: true },
       { label: "Projects", to: "/projects" },
+      { label: "Bugs", to: "/bugs" },
+      { label: "Report Bug", to: "/bugs/new" },
       { label: "User Management", to: "/admin/users", end: true },
       { label: "System Settings", planned: true },
     ],
@@ -178,4 +186,15 @@ export function getProjectRoleLabel(value) {
 
 export function isAdministrator(user) {
   return user?.role === "administrator";
+}
+
+export const BUG_REPORTING_ROLES = [
+  "tester",
+  "developer",
+  "team_lead",
+  "administrator",
+];
+
+export function canReportBugs(user) {
+  return Boolean(user && BUG_REPORTING_ROLES.includes(user.role));
 }

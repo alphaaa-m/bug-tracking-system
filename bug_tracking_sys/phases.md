@@ -156,34 +156,34 @@ Implement projects, project membership, and modules that organize bugs.
 Implement manual bug reporting, attachments, duplicate suggestions, and search.
 
 ### Backend Tasks
-- [ ] Create the Bug model.
-- [ ] Create the Attachment model.
-- [ ] Implement manual bug creation.
-- [ ] Implement permitted bug editing.
-- [ ] Generate unique bug IDs.
-- [ ] Add title and description fields.
-- [ ] Add reproduction steps.
-- [ ] Add expected and actual results.
-- [ ] Add severity and priority fields.
-- [ ] Add module and environment fields.
-- [ ] Add reporter and assignee fields.
-- [ ] Add project association.
-- [ ] Implement secure file uploads.
-- [ ] Implement keyword search.
-- [ ] Implement filtering and sorting.
-- [ ] Implement pagination.
-- [ ] Implement preliminary duplicate detection.
+- [x] Create the Bug model.
+- [x] Create the Attachment model.
+- [x] Implement manual bug creation.
+- [x] Implement permitted bug editing.
+- [x] Generate unique bug IDs.
+- [x] Add title and description fields.
+- [x] Add reproduction steps.
+- [x] Add expected and actual results.
+- [x] Add severity and priority fields.
+- [x] Add module and environment fields.
+- [x] Add reporter and assignee fields.
+- [x] Add project association.
+- [x] Implement secure file uploads.
+- [x] Implement keyword search.
+- [x] Implement filtering and sorting.
+- [x] Implement pagination.
+- [x] Implement preliminary duplicate detection.
 
 ### Frontend Tasks
-- [ ] Create the bug reporting form.
-- [ ] Create the bug list page.
-- [ ] Create the bug details page.
-- [ ] Display severity, priority, and status.
-- [ ] Implement attachment uploads.
-- [ ] Display uploaded attachments.
-- [ ] Implement keyword search.
-- [ ] Add status, severity, assignee, date, module, and project filters.
-- [ ] Display possible duplicate bugs before submission.
+- [x] Create the bug reporting form.
+- [x] Create the bug list page.
+- [x] Create the bug details page.
+- [x] Display severity, priority, and status.
+- [x] Implement attachment uploads.
+- [x] Display uploaded attachments.
+- [x] Implement keyword search.
+- [x] Add status, severity, assignee, date, module, and project filters.
+- [x] Display possible duplicate bugs before submission.
 
 ### Deliverables
 - Manual bug reporting.
@@ -192,13 +192,13 @@ Implement manual bug reporting, attachments, duplicate suggestions, and search.
 - Search and filtering.
 
 ### Acceptance Criteria
-- [ ] Authorized users can submit valid bug reports.
-- [ ] Required fields are validated.
-- [ ] Each bug receives a unique ID.
-- [ ] Attachments are validated and stored securely.
-- [ ] Search and filters return correct results.
-- [ ] Users cannot access bugs from unauthorized projects.
-- [ ] Potential duplicates are suggested without automatically rejecting reports.
+- [x] Authorized users can submit valid bug reports.
+- [x] Required fields are validated.
+- [x] Each bug receives a unique ID.
+- [x] Attachments are validated and stored securely.
+- [x] Search and filters return correct results.
+- [x] Users cannot access bugs from unauthorized projects.
+- [x] Potential duplicates are suggested without automatically rejecting reports.
 
 ---
 

@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     # Project apps
     "apps.core",
     "apps.projects",
+    "apps.bugs",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -140,6 +141,22 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# ---------------------------------------------------------------------------
+# Bug attachments (Phase 4)
+# ---------------------------------------------------------------------------
+# Uploads are validated against this allowlist (extension + content type +
+# actual file bytes), stored through Django's configured storage with
+# server-generated names, and only streamed through authorized API views.
+BUG_ATTACHMENT_ALLOWED_EXTENSIONS = env_list(
+    "BUG_ATTACHMENT_ALLOWED_EXTENSIONS", "png,jpg,jpeg,pdf,txt"
+)
+BUG_ATTACHMENT_MAX_SIZE_BYTES = int(
+    os.getenv("BUG_ATTACHMENT_MAX_SIZE_BYTES", str(5 * 1024 * 1024))
+)
+BUG_ATTACHMENT_MAX_FILES_PER_BUG = int(
+    os.getenv("BUG_ATTACHMENT_MAX_FILES_PER_BUG", "10")
+)
 
 # ---------------------------------------------------------------------------
 # Django REST Framework
